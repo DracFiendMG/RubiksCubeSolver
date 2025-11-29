@@ -382,107 +382,6 @@ class KociembaSolver:
         
         return None
     
-    def _bidirectional_solve(self, max_depth=12):
-        """Bidirectional BFS - searches from scrambled and solved states simultaneously"""
-        initial_state = self.cube.get_state()
-        solved_state = self.get_solved_state()
-        
-        if initial_state == solved_state:
-            print("Cube is already solved!")
-            return []
-        
-        # All moves for full solve
-        all_moves = ['U', 'D', 'L', 'R', 'F', 'B', "U'", "D'", "L'", "R'", "F'", "B'", 
-                     'U2', 'D2', 'L2', 'R2', 'F2', 'B2']
-        
-        # Forward from scrambled
-        forward_visited = {initial_state: []}
-        forward_frontier = [initial_state]
-        
-        # Backward from solved
-        backward_visited = {solved_state: []}
-        backward_frontier = [solved_state]
-        
-        max_half_depth = max_depth // 2 + 1
-        
-        for depth in range(max_half_depth):
-            # Forward expansion - expand all states at current depth
-            if forward_frontier:
-                next_frontier = []
-                for state in forward_frontier:
-                    path = forward_visited[state]
-                    self.cube.set_state(state)
-                    
-                    for move in all_moves:
-                        # Enhanced pruning: avoid redundant move sequences
-                        if not self._is_valid_next_move(path, move):
-                            continue
-                        
-                        self.cube.apply_move(move)
-                        new_state = self.cube.get_state()
-                        
-                        # Check if we've met backward search
-                        if new_state in backward_visited:
-                            backward_path = backward_visited[new_state]
-                            full_solution = path + [move] + self._reverse_path(backward_path)
-                            print(f"Solution found! (forward: {len(path)+1}, backward: {len(backward_path)}, total: {len(full_solution)} moves)")
-                            return full_solution
-                        
-                        if new_state not in forward_visited:
-                            forward_visited[new_state] = path + [move]
-                            next_frontier.append(new_state)
-                        
-                        # Undo
-                        if move.endswith("'"):
-                            self.cube.apply_move(move[0])
-                        elif move.endswith("2"):
-                            self.cube.apply_move(move)
-                        else:
-                            self.cube.apply_move(move + "'")
-                
-                forward_frontier = next_frontier
-                print(f"Forward depth {depth + 1}: {len(forward_visited)} states, frontier: {len(forward_frontier)}")
-            
-            # Backward expansion - expand all states at current depth
-            if backward_frontier:
-                next_frontier = []
-                for state in backward_frontier:
-                    path = backward_visited[state]
-                    self.cube.set_state(state)
-                    
-                    for move in all_moves:
-                        # Enhanced pruning: avoid redundant move sequences
-                        if not self._is_valid_next_move(path, move):
-                            continue
-                        
-                        self.cube.apply_move(move)
-                        new_state = self.cube.get_state()
-                        
-                        # Check if we've met forward search
-                        if new_state in forward_visited:
-                            forward_path = forward_visited[new_state]
-                            full_solution = forward_path + self._reverse_path(path + [move])
-                            print(f"Solution found! (forward: {len(forward_path)}, backward: {len(path)+1}, total: {len(full_solution)} moves)")
-                            return full_solution
-                        
-                        if new_state not in backward_visited:
-                            backward_visited[new_state] = path + [move]
-                            next_frontier.append(new_state)
-                        
-                        # Undo
-                        if move.endswith("'"):
-                            self.cube.apply_move(move[0])
-                        elif move.endswith("2"):
-                            self.cube.apply_move(move)
-                        else:
-                            self.cube.apply_move(move + "'")
-                
-                backward_frontier = next_frontier
-                print(f"Backward depth {depth + 1}: {len(backward_visited)} states, frontier: {len(backward_frontier)}")
-        
-        print(f"No solution found within depth {max_depth}")
-        return None
-    
     def _is_valid_next_move(self, path, next_move):
         """Check if next_move is a valid continuation of path (prunes redundant sequences)"""
         if not path:
@@ -505,14 +404,5 @@ class KociembaSolver:
         if last_face == next_face:
             if len(path) >= 2 and path[-2][0] == next_face:
                 return False
-        
-        # Rule 4: Maintain canonical ordering for opposite faces to avoid symmetries
-        # For opposite face pairs (U/D, L/R, F/B), always apply in canonical order
-        opposite_pairs = [('U', 'D'), ('D', 'U'), ('L', 'R'), ('R', 'L'), ('F', 'B'), ('B', 'F')]
-        for face1, face2 in opposite_pairs:
-            if last_face == face1 and next_face == face2:
-                # Only allow this if last move wasn't just applied
-                if len(path) >= 2 and path[-2][0] == next_face:
-                    return False
         
         return True

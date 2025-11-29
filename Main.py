@@ -8,7 +8,7 @@ if __name__ == "__main__":
     cube = RubiksCube()
     print("Initial solved cube: ")
     cube.display()
-    scramble_moves = cube.scramble(10)
+    scramble_moves = cube.scramble(4)
     print(f"Scramble: {' '.join(scramble_moves)}")
     cube.display()
 
